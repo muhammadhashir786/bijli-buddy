@@ -101,15 +101,25 @@ export async function analyzeBillPayload(body, apiKey = process.env.GEMINI_API_K
     throw new BillAnalysisError(502, "The AI returned an unreadable summary. Please try again.");
   }
 
+  if (!result || typeof result !== "object" || Array.isArray(result)) {
+    throw new BillAnalysisError(502, "The AI returned an unreadable summary. Please try again.");
+  }
+
   return {
-    total_bill: typeof result.total_bill === "number" ? result.total_bill : cleanText(result.total_bill, 80),
-    units: typeof result.units === "number" ? result.units : cleanText(result.units, 80),
+    total_bill: typeof result.total_bill === "number" && Number.isFinite(result.total_bill) && result.total_bill >= 0
+      ? result.total_bill
+      : cleanText(result.total_bill, 80),
+    units: typeof result.units === "number" && Number.isFinite(result.units) && result.units >= 0
+      ? result.units
+      : cleanText(result.units, 80),
     billing_month: cleanText(result.billing_month, 80),
     due_date: cleanText(result.due_date, 80),
     provider: cleanText(result.provider, 100),
-    breakdown: Array.isArray(result.breakdown) ? result.breakdown.slice(0, 8).map((item) => cleanText(item, 180)) : [],
+    breakdown: Array.isArray(result.breakdown)
+      ? result.breakdown.map((item) => cleanText(item, 180)).filter(Boolean).slice(0, 8)
+      : [],
     explanation: Array.isArray(result.explanation)
-      ? result.explanation.slice(0, 5).map((item) => cleanText(item, 300))
+      ? result.explanation.map((item) => cleanText(item, 300)).filter(Boolean).slice(0, 5)
       : cleanText(result.explanation, 1200)
   };
 }

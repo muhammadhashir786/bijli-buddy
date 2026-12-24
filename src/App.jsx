@@ -90,10 +90,11 @@ function loadState() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const appliances = Array.isArray(saved.appliances) ? saved.appliances : [];
     const city = AREA_DATA[saved.city] ? saved.city : "Karachi";
+    const parsedRate = Number(saved.rate);
     return {
       city,
       area: AREA_DATA[city].includes(saved.area) ? saved.area : AREA_DATA[city][0],
-      rate: Number.isFinite(Number(saved.rate)) && Number(saved.rate) > 0 ? Number(saved.rate) : 45,
+      rate: Number.isFinite(parsedRate) && parsedRate > 0 ? clamp(parsedRate, 1, 1000) : 45,
       appliances: appliances.filter((item) =>
         item && typeof item.name === "string" && Number.isFinite(item.watts) &&
         Number.isFinite(item.hours) && Number.isFinite(item.quantity)
@@ -270,6 +271,7 @@ function App() {
     return SECTION_LABELS[view] ? view : "home";
   });
   const [rateInput, setRateInput] = useState(() => String(home.rate));
+  const [fieldDrafts, setFieldDrafts] = useState({});
   const [reminderStatus, setReminderStatus] = useState("");
   const [toast, setToast] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
@@ -282,6 +284,7 @@ function App() {
   const fileInputRef = useRef(null);
   const selectedFileRef = useRef(null);
   const analysisVersionRef = useRef(0);
+  const abortControllerRef = useRef(null);
   const toastTimerRef = useRef(null);
   const reminderTimerRef = useRef(null);
 
@@ -363,6 +366,7 @@ function App() {
   useEffect(() => () => {
     clearTimeout(toastTimerRef.current);
     clearTimeout(reminderTimerRef.current);
+    abortControllerRef.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -394,14 +398,33 @@ function App() {
   }
 
   function changeAppliance(id, field, rawValue) {
+    const draftKey = `${id}:${field}`;
+    setFieldDrafts((prev) => ({ ...prev, [draftKey]: rawValue }));
+    if (rawValue.trim() === "") return;
     const value = Number(rawValue);
+    const min = field === "hours" ? 0 : 1;
     const max = field === "hours" ? 24 : field === "quantity" ? 100 : 20000;
-    if (!Number.isFinite(value) || value < (field === "hours" ? 0 : 1) || value > max) return;
+    if (!Number.isFinite(value) || value < min || value > max) return;
     const updatedValue = field === "quantity" ? Math.round(value) : value;
     const appliances = home.appliances.map((item) =>
       item.id === id ? { ...item, [field]: updatedValue } : item
     );
     commitHome({ ...home, appliances });
+  }
+
+  function blurApplianceField(id, field) {
+    const draftKey = `${id}:${field}`;
+    setFieldDrafts((prev) => {
+      if (!(draftKey in prev)) return prev;
+      const next = { ...prev };
+      delete next[draftKey];
+      return next;
+    });
+  }
+
+  function applianceInputValue(item, field) {
+    const draftKey = `${item.id}:${field}`;
+    return draftKey in fieldDrafts ? fieldDrafts[draftKey] : item[field];
   }
 
   function addPreset(preset) {
@@ -421,10 +444,18 @@ function App() {
   }
 
   function removeAppliance(id) {
+    setFieldDrafts((prev) => {
+      const next = {};
+      for (const [key, value] of Object.entries(prev)) {
+        if (!key.startsWith(`${id}:`)) next[key] = value;
+      }
+      return next;
+    });
     commitHome({ ...home, appliances: home.appliances.filter((item) => item.id !== id) });
   }
 
   function clearAllAppliances() {
+    setFieldDrafts({});
     commitHome({ ...home, appliances: [] });
     showToast("Cleared all appliances.");
   }
@@ -471,9 +502,12 @@ function App() {
 
   function resetBillReader() {
     analysisVersionRef.current += 1;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
     selectedFileRef.current = null;
     setSelectedFile(null);
     setBillResult(null);
+    setIsAnalyzingBill(false);
     setAnalysisStatus("idle");
     setBillError("");
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -485,6 +519,10 @@ function App() {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setBillError("Choose a JPG, PNG, or WebP image.");
+      return;
+    }
+    if (file.size === 0) {
+      setBillError("This image file is empty. Choose a valid bill photo.");
       return;
     }
     if (file.size > 3 * 1024 * 1024) {
@@ -499,11 +537,15 @@ function App() {
     if (!selectedFile || isAnalyzingBill) return;
     const fileAtStart = selectedFile;
     const requestVersion = ++analysisVersionRef.current;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setIsAnalyzingBill(true);
     setAnalysisStatus("loading");
     setBillError("");
     try {
       const imageBase64 = await fileToBase64(fileAtStart);
+      if (requestVersion !== analysisVersionRef.current || selectedFileRef.current !== fileAtStart) return;
       const response = await fetch("/api/analyze-bill", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -511,7 +553,8 @@ function App() {
           mimeType: fileAtStart.type,
           imageBase64,
           language
-        })
+        }),
+        signal: controller.signal
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -521,13 +564,17 @@ function App() {
       setBillResult(result);
       setAnalysisStatus("success");
     } catch (error) {
+      if (error?.name === "AbortError") return;
       if (requestVersion !== analysisVersionRef.current || selectedFileRef.current !== fileAtStart) return;
       setBillError(error instanceof TypeError
         ? "Couldn't reach the app server. Start it with npm start, then try again."
         : error.message || "The bill could not be analyzed. Please try again.");
       setAnalysisStatus("error");
     } finally {
-      setIsAnalyzingBill(false);
+      if (requestVersion === analysisVersionRef.current) {
+        abortControllerRef.current = null;
+        setIsAnalyzingBill(false);
+      }
     }
   }
 
@@ -928,8 +975,9 @@ function App() {
                               min="1"
                               max="100"
                               step="1"
-                              value={item.quantity}
+                              value={applianceInputValue(item, "quantity")}
                               onChange={(event) => changeAppliance(item.id, "quantity", event.target.value)}
+                              onBlur={() => blurApplianceField(item.id, "quantity")}
                               aria-label={`${item.name} quantity`}
                             />
                           </label>
@@ -941,8 +989,9 @@ function App() {
                               min="1"
                               max="20000"
                               step="1"
-                              value={item.watts}
+                              value={applianceInputValue(item, "watts")}
                               onChange={(event) => changeAppliance(item.id, "watts", event.target.value)}
+                              onBlur={() => blurApplianceField(item.id, "watts")}
                               aria-label={`${item.name} watts`}
                             />
                           </label>
@@ -954,8 +1003,9 @@ function App() {
                               min="0"
                               max="24"
                               step="0.5"
-                              value={item.hours}
+                              value={applianceInputValue(item, "hours")}
                               onChange={(event) => changeAppliance(item.id, "hours", event.target.value)}
+                              onBlur={() => blurApplianceField(item.id, "hours")}
                               aria-label={`${item.name} hours per day`}
                             />
                           </label>
@@ -1252,7 +1302,11 @@ function App() {
                   )}
                 </div>
               ) : (
-                <BillResult result={billResult} onCopied={() => showToast("Summary copied to clipboard.")} />
+                <BillResult
+                  result={billResult}
+                  onCopied={() => showToast("Summary copied to clipboard.")}
+                  onCopyFailed={() => showToast("Couldn't copy automatically in this browser.")}
+                />
               )}
             </div>
           </div>
@@ -1276,7 +1330,7 @@ function App() {
   );
 }
 
-function BillResult({ result, onCopied }) {
+function BillResult({ result, onCopied, onCopyFailed }) {
   const safe = (value) => typeof value === "string" && value.trim() ? value.trim() : "Not found";
   const amount = typeof result.total_bill === "number" && Number.isFinite(result.total_bill)
     ? money(result.total_bill)
@@ -1285,11 +1339,11 @@ function BillResult({ result, onCopied }) {
     ? `${PKR.format(result.units)} units`
     : safe(result.units);
   const breakdown = Array.isArray(result.breakdown)
-    ? result.breakdown.filter((item) => typeof item === "string").slice(0, 8)
+    ? result.breakdown.filter((item) => typeof item === "string" && item.trim()).slice(0, 8)
     : [];
   const explanation = Array.isArray(result.explanation)
-    ? result.explanation.filter((item) => typeof item === "string").map((item) => `• ${item}`).join("\n")
-    : typeof result.explanation === "string" ? result.explanation : "No explanation was provided.";
+    ? result.explanation.filter((item) => typeof item === "string" && item.trim()).map((item) => `• ${item.trim()}`).join("\n") || "No explanation was provided."
+    : typeof result.explanation === "string" && result.explanation.trim() ? result.explanation : "No explanation was provided.";
 
   async function copySummary() {
     const text = [
@@ -1305,7 +1359,7 @@ function BillResult({ result, onCopied }) {
       await navigator.clipboard.writeText(text);
       onCopied();
     } catch {
-      // Clipboard may be unavailable in insecure contexts.
+      onCopyFailed?.();
     }
   }
 

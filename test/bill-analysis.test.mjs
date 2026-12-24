@@ -109,3 +109,61 @@ test("Vercel function reports a missing Gemini key", async () => {
     else process.env.GEMINI_API_KEY = previousKey;
   }
 });
+
+test("rejects non-object JSON returned by Gemini", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [{ content: { parts: [{ text: "null" }] } }]
+    })
+  });
+
+  try {
+    await assert.rejects(
+      analyzeBillPayload({
+        mimeType: "image/png",
+        imageBase64: Buffer.from("bill").toString("base64")
+      }, "test-key"),
+      (error) => error instanceof BillAnalysisError && error.status === 502
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("filters blank breakdown/explanation items and rejects negative numbers", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      candidates: [{
+        content: {
+          parts: [{
+            text: JSON.stringify({
+              total_bill: -50,
+              units: 120,
+              breakdown: ["Energy charges", "   ", null, "GST"],
+              explanation: ["", "Line one", "  "]
+            })
+          }]
+        }
+      }]
+    })
+  });
+
+  try {
+    const result = await analyzeBillPayload({
+      mimeType: "image/png",
+      imageBase64: Buffer.from("bill").toString("base64")
+    }, "test-key");
+    assert.equal(result.total_bill, "");
+    assert.equal(result.units, 120);
+    assert.deepEqual(result.breakdown, ["Energy charges", "GST"]);
+    assert.deepEqual(result.explanation, ["Line one"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

@@ -640,7 +640,7 @@
     border: 1px solid var(--line);
     background: var(--surface);
     padding: 24px;
-    box-shadow: var(--card-shadow, 0 1px 2px rgba(14, 59, 54, 0.04), 0 8px 24px -12px rgba(14, 59, 54, 0.08));
+    box-shadow: 0 1px 2px rgba(14, 59, 54, 0.04), 0 8px 24px -12px rgba(14, 59, 54, 0.08);
     transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
@@ -1934,6 +1934,7 @@
 
   .skeleton-line.short {
     width: 68%;
+    margin: 0 auto;
   }
 
   .result-content {
@@ -2409,7 +2410,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
     border: 0;
     padding: 5px 0;
     font-size: 13.5px;
