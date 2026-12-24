@@ -38,6 +38,7 @@ const SECTION_LABELS = {
   "bill-reader": "READ MY BILL"
 };
 const PKR = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 });
+const KWH = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 });
 let toastTimer;
 let reminderTimer;
 let state = loadState();
@@ -335,6 +336,7 @@ function setupCalculator() {
     const max = key === "hours" ? 24 : key === "quantity" ? 100 : 20000;
     if (!Number.isFinite(value) || value < (key === "hours" ? 0 : 1) || value > max) return;
     appliance[key] = key === "quantity" ? Math.round(value) : value;
+    if (key === "quantity" && appliance[key] !== value) input.value = String(appliance[key]);
     saveState();
     renderCalculatorTotals();
     renderSavings();
@@ -386,8 +388,8 @@ function renderCalculatorTotals() {
   const stats = totalStats();
   const bill = stats.monthlyKwh * state.rate;
   document.getElementById("estimated-total").textContent = money(bill);
-  document.getElementById("estimated-units").textContent = `${PKR.format(Math.round(stats.monthlyKwh))} kWh`;
-  document.getElementById("estimated-daily").textContent = `${stats.dailyKwh.toFixed(1)} kWh`;
+  document.getElementById("estimated-units").textContent = `${KWH.format(stats.monthlyKwh)} kWh`;
+  document.getElementById("estimated-daily").textContent = `${KWH.format(stats.dailyKwh)} kWh`;
   document.getElementById("estimated-count").textContent = state.appliances.length;
 }
 
@@ -396,7 +398,7 @@ function renderOverview() {
   const stats = totalStats();
   document.getElementById("home-bill-total").innerHTML = `${money(stats.monthlyKwh * state.rate)} <small>/ month</small>`;
   document.getElementById("home-usage-summary").textContent = state.appliances.length
-    ? `${PKR.format(Math.round(stats.monthlyKwh))} kWh estimated from ${state.appliances.length} appliance${state.appliances.length === 1 ? "" : "s"}`
+    ? `${KWH.format(stats.monthlyKwh)} kWh estimated from ${state.appliances.length} appliance${state.appliances.length === 1 ? "" : "s"}`
     : "Add appliances to get your estimate.";
 }
 
@@ -418,7 +420,7 @@ function renderSavings() {
   const detail = document.getElementById("savings-summary-detail");
   if (state.appliances.length) {
     summary.textContent = `${money(monthlyBill)} estimated monthly energy cost`;
-    detail.textContent = `${PKR.format(Math.round(stats.monthlyKwh))} kWh across ${state.appliances.length} appliance${state.appliances.length === 1 ? "" : "s"} · ${money(monthlyBill * 0.1)} illustrative savings at 10%`;
+    detail.textContent = `${KWH.format(stats.monthlyKwh)} kWh across ${state.appliances.length} appliance${state.appliances.length === 1 ? "" : "s"} · ${money(monthlyBill * 0.1)} illustrative savings at 10%`;
   } else {
     summary.textContent = "Add appliances to get personal tips.";
     detail.textContent = "Your estimate will help us prioritize where to start.";
