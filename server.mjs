@@ -93,7 +93,7 @@ async function analyzeBill(request, response) {
   }
 }
 
-async function serveStatic(pathname, response) {
+async function serveStatic(pathname, method, response) {
   let requested;
   try {
     requested = pathname === "/" ? "index.html" : decodeURIComponent(pathname).replace(/^\/+/, "");
@@ -119,7 +119,7 @@ async function serveStatic(pathname, response) {
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "strict-origin-when-cross-origin"
     });
-    response.end(content);
+    response.end(method === "HEAD" ? undefined : content);
   } catch (error) {
     if (error.code === "ENOENT" || error.code === "ENOTDIR") {
       jsonResponse(response, 404, { error: "Not found." });
@@ -146,7 +146,7 @@ const server = createServer(async (request, response) => {
     jsonResponse(response, 405, { error: "Method not allowed." });
     return;
   }
-  await serveStatic(url.pathname, response);
+  await serveStatic(url.pathname, request.method, response);
 });
 
 server.listen(PORT, () => {

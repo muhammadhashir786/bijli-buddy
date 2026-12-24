@@ -5,7 +5,7 @@
 @layer base {
   :root {
     color-scheme: light;
-    font-family: "DM Sans", sans-serif;
+    font-family: "Figtree", sans-serif;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
   }
@@ -353,3 +353,55 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* ---- UI refresh ---- */
+h1, h2, h3 { text-wrap: balance; }
+.eyebrow { font-size: 12px; letter-spacing: 0; text-transform: none; color: #5d706a; font-weight: 600; }
+.welcome-row .eyebrow, .page-heading .eyebrow, .section-heading .eyebrow, .panel-heading .eyebrow, .sidebar-caption { display: none; }
+.sidebar { background: #0e3b36; }
+.side-nav { margin-top: 32px; }
+.nav-link { font-size: 14px; color: #cfe0db; }
+.nav-link > span:first-child { color: #9fc0b8; }
+.nav-link.active { background: #fff; color: #0e3b36; box-shadow: none; }
+.nav-link.active > span:first-child { color: #0e3b36; }
+.nav-link.active::before { display: none; }
+.sidebar-note { background: #164a43; border-color: #275c54; }
+.sidebar-note p, .sidebar-footer { color: #c3d8d2; font-size: 12px; }
+.text-button, .inline-link, .card-link { font-size: 13px; }
+.card-link, .inline-link { color: #0b6b58; }
+.button { min-height: 46px; border-radius: 999px; font-size: 14px; padding-inline: 22px; }
+.button-primary:hover:not(:disabled) { background: #17554d; }
+.button-yellow { color: #132420; }
+.welcome-row h1 { font-size: clamp(40px, 4.6vw, 60px); letter-spacing: -.03em; color: #0e3b36; }
+.welcome-row h1 span, .page-heading h1 span { color: inherit; }
+.welcome-copy { font-size: 16px; color: #4f625c; }
+.hero-art { background: linear-gradient(160deg, #0a2a2b, #12463f); border: 0; border-radius: 28px; box-shadow: none; }
+.hero-art::before { border-color: #ffffff14; box-shadow: 0 0 0 24px #ffffff08, 0 0 0 52px #ffffff05; }
+.sun-halo { background: #ffb21a1f; box-shadow: 0 0 50px 30px #ffb21a1f; }
+.hero-cloud { display: none; }
+.house-window { background: #ffd36b; box-shadow: 0 0 22px 7px #ffb21a99; }
+.hero-ground { background: #5d8b80; }
+.hero-art-label { display: none; }
+.section-heading h2, .panel-heading h2 { font-size: 23px; color: #0e3b36; }
+.info-card, .panel, .action-card, .recommendation { border-radius: 18px; box-shadow: none; }
+.schedule-card { background: #fff4d8; border-color: #f4dca0; }
+.info-card h3 { font-size: 30px; }
+.card-kicker { font-size: 13px; text-transform: lowercase; letter-spacing: 0; }
+.card-kicker::first-letter { text-transform: uppercase; }
+.muted, .page-intro, .notice p, .location-pill { font-size: 14px; }
+.action-card { transition: border-color .2s; }
+.action-card:hover { border-color: #0e3b36; }
+.action-copy strong { font-size: 15px; }
+.action-copy small, .disclaimer, .table-footnote, .estimate-disclaimer, .formula-note { font-size: 12px; line-height: 1.6; }
+.field > span, .metric-row, .tariff-row p { font-size: 13px; }
+.field select, .field input { min-height: 46px; font-size: 14px; border-radius: 12px; }
+.schedule-table th { font-size: 11px; letter-spacing: 0; }
+.schedule-table td { font-size: 13px; }
+.estimate-panel { border-radius: 22px; background: #0e3b36; }
+.estimate-panel h2 { color: #ffb21a; font-variant-numeric: tabular-nums; }
+.recommendation h3 { font-size: 15px; }
+.recommendation p, .result-explanation { font-size: 13px; }
+.result-breakdown, .result-meta strong { font-size: 12px; }
+.upload-zone { border-radius: 16px; }
+.toast { font-size: 13px; }
+@media (min-width: 641px) { .appliance-name strong { font-size: 13px; } }

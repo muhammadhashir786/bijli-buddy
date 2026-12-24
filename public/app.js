@@ -20,6 +20,7 @@ const APPLIANCES = [
 ];
 
 const STORAGE_KEY = "bijli-buddy-home-v1";
+const PAKISTAN_TIME_ZONE = "Asia/Karachi";
 const SCHEDULE_TIMES = [
   { dayOffset: 0, start: "2:00 PM", end: "4:00 PM" },
   { dayOffset: 1, start: "10:00 AM", end: "12:00 PM" },
@@ -41,6 +42,8 @@ let toastTimer;
 let reminderTimer;
 let state = loadState();
 let selectedFile = null;
+let billAnalysisVersion = 0;
+let isAnalyzingBill = false;
 
 function loadState() {
   try {
@@ -111,7 +114,7 @@ function totalStats() {
 function init() {
   const today = new Date();
   document.getElementById("today-label").textContent = new Intl.DateTimeFormat("en", {
-    weekday: "short", month: "short", day: "numeric"
+    weekday: "short", month: "short", day: "numeric", timeZone: PAKISTAN_TIME_ZONE
   }).format(today);
   setupNavigation();
   setupLocation();
@@ -183,15 +186,24 @@ function populateAreas() {
 }
 
 function getScheduleDays() {
-  const now = new Date();
-  const mondayOffset = (now.getDay() + 6) % 7;
-  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset);
+  const pakistanDate = new Intl.DateTimeFormat("en-US", {
+    timeZone: PAKISTAN_TIME_ZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric"
+  }).formatToParts(new Date()).reduce((parts, part) => {
+    if (part.type !== "literal") parts[part.type] = Number(part.value);
+    return parts;
+  }, {});
+  const today = new Date(Date.UTC(pakistanDate.year, pakistanDate.month - 1, pakistanDate.day));
+  const mondayOffset = (today.getUTCDay() + 6) % 7;
+  const monday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - mondayOffset));
   const cityIndex = Object.keys(AREA_DATA).indexOf(state.city);
   const areaIndex = AREA_DATA[state.city].indexOf(state.area);
   const areaOffset = (cityIndex + Math.max(0, areaIndex)) % 4;
   return SCHEDULE_TIMES.map((slot) => {
     const date = new Date(monday);
-    date.setDate(monday.getDate() + slot.dayOffset);
+    date.setUTCDate(monday.getUTCDate() + slot.dayOffset);
     return {
       ...slot,
       date,
@@ -202,14 +214,22 @@ function getScheduleDays() {
 }
 
 function shiftTimeLabel(timeLabel, hours) {
-  const time = scheduleDateTime(new Date(2000, 0, 1), timeLabel);
-  time.setHours(time.getHours() + hours);
-  return new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(time);
+  const [, hourText, minuteText, meridiem] = timeLabel.match(/^(\d+):(\d+) (AM|PM)$/) || [];
+  if (!hourText) return timeLabel;
+  const hour = Number(hourText) % 12 + (meridiem === "PM" ? 12 : 0);
+  const totalMinutes = (hour * 60 + Number(minuteText) + hours * 60) % (24 * 60);
+  const shiftedHour = Math.floor(totalMinutes / 60);
+  const displayHour = shiftedHour % 12 || 12;
+  const minute = String(totalMinutes % 60).padStart(2, "0");
+  return `${displayHour}:${minute} ${shiftedHour < 12 ? "AM" : "PM"}`;
 }
 
 function renderSchedule() {
   const days = getScheduleDays();
-  const formatDate = (date, options) => new Intl.DateTimeFormat("en", options).format(date);
+  const formatDate = (date, options) => new Intl.DateTimeFormat("en", {
+    ...options,
+    timeZone: "UTC"
+  }).format(date);
   const first = days[0].date;
   const last = days[days.length - 1].date;
   document.getElementById("schedule-week-label").textContent =
@@ -238,9 +258,13 @@ function scheduleDateTime(date, timeLabel) {
   if (!hourText) return new Date(NaN);
   let hour = Number(hourText) % 12;
   if (meridiem === "PM") hour += 12;
-  const result = new Date(date);
-  result.setHours(hour, Number(minuteText), 0, 0);
-  return result;
+  return new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate(),
+    hour - 5,
+    Number(minuteText)
+  ));
 }
 
 async function setReminder() {
@@ -274,7 +298,12 @@ async function setReminder() {
       });
       status.textContent = "Reminder sent. Set another reminder for the next sample outage if needed.";
     }, notifyAt - Date.now());
-    status.textContent = `Reminder set for 15 minutes before the sample outage on ${new Intl.DateTimeFormat("en", { weekday: "long", hour: "numeric", minute: "2-digit" }).format(next.startsAt)}. Keep this page open.`;
+    status.textContent = `Reminder set for 15 minutes before the sample outage on ${new Intl.DateTimeFormat("en", {
+      weekday: "long",
+      hour: "numeric",
+      minute: "2-digit",
+      timeZone: PAKISTAN_TIME_ZONE
+    }).format(next.startsAt)}. Keep this page open.`;
   } catch (error) {
     console.error("Browser notification permission could not be requested.", error);
     status.textContent = "Couldn't set a reminder. Please check your browser's notification settings.";
@@ -435,6 +464,7 @@ function selectBillFile(file) {
   const error = document.getElementById("bill-error");
   error.textContent = "";
   if (!file) return;
+  clearBillFile();
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
     error.textContent = "Choose a JPG, PNG, or WebP image.";
@@ -447,24 +477,39 @@ function selectBillFile(file) {
   selectedFile = file;
   document.getElementById("file-name").textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(2)} MB`;
   document.getElementById("file-preview").hidden = false;
-  document.getElementById("analyze-bill").disabled = false;
+  document.getElementById("analyze-bill").disabled = isAnalyzingBill;
+  resetBillResult();
 }
 
 function clearBillFile() {
+  billAnalysisVersion += 1;
   selectedFile = null;
   document.getElementById("bill-file").value = "";
   document.getElementById("file-preview").hidden = true;
   document.getElementById("analyze-bill").disabled = true;
   document.getElementById("bill-error").textContent = "";
+  resetBillResult();
+}
+
+function resetBillResult() {
+  const emptyResult = document.getElementById("empty-result");
+  emptyResult.innerHTML = "<span>✧</span><p>Your explanation will appear here.</p><small>Upload a bill photo to get started.</small>";
+  emptyResult.hidden = false;
+  const result = document.getElementById("bill-result");
+  result.replaceChildren();
+  result.hidden = true;
 }
 
 async function analyzeBill() {
-  if (!selectedFile) return;
+  if (!selectedFile || isAnalyzingBill) return;
   const button = document.getElementById("analyze-bill");
   const error = document.getElementById("bill-error");
   const fileAtStart = selectedFile;
+  const requestVersion = ++billAnalysisVersion;
+  isAnalyzingBill = true;
   error.textContent = "";
   button.disabled = true;
+  button.setAttribute("aria-busy", "true");
   button.innerHTML = '<span class="loading-spinner" aria-hidden="true"></span> Reading your bill…';
   document.getElementById("empty-result").hidden = false;
   document.getElementById("bill-result").hidden = true;
@@ -482,17 +527,20 @@ async function analyzeBill() {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || `The bill could not be analyzed (HTTP ${response.status}).`);
+    if (requestVersion !== billAnalysisVersion || selectedFile !== fileAtStart) return;
     renderBillResult(result);
   } catch (caught) {
+    if (requestVersion !== billAnalysisVersion || selectedFile !== fileAtStart) return;
     const message = caught instanceof TypeError
       ? "Couldn't reach the app server. Start it with npm start, then try again."
       : caught.message || "The bill could not be analyzed. Please try again.";
     error.textContent = message;
     document.getElementById("empty-result").innerHTML = "<span>✧</span><p>We couldn't read this bill.</p><small>Check the image and try again.</small>";
   } finally {
+    isAnalyzingBill = false;
     button.disabled = !selectedFile;
+    button.removeAttribute("aria-busy");
     button.innerHTML = 'Explain my bill <span>→</span>';
-    if (selectedFile !== fileAtStart) button.disabled = !selectedFile;
   }
 }
 
