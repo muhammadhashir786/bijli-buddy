@@ -4,7 +4,7 @@ Bijli Buddy is a responsive home-energy helper for Pakistani households. It incl
 
 ## Run locally
 
-Requirements: Node.js 20.6 or newer.
+Requirements: Node.js 20.6+ on the 20.x line, or Node.js 22+.
 
 ```powershell
 npm install
@@ -13,7 +13,7 @@ npm start
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The UI is styled through Tailwind CSS component utilities in `src/tailwind.css` and compiled into `public/styles.css` when the app starts. Use `npm run dev:css` while editing styles, and `npm run build` to generate a production stylesheet.
+The React UI is built with Vite. Tailwind CSS is compiled from `src/tailwind.css` into `public/styles.css`, then Vite copies it with the other public assets into `dist/`. Run `npm run dev:css` while editing styles, and `npm run build` to generate the production app.
 
 ## Enable bill-photo explanations
 
@@ -26,7 +26,7 @@ The key is read only by the Node server or serverless function and is not sent t
 
 ## Deploy to Vercel
 
-Import the GitHub repository in Vercel and keep the build command as `npm run build` with `public` as the output directory (both are set in `vercel.json`). Add `GEMINI_API_KEY` to the project's Environment Variables before using bill-photo analysis. The `/api/analyze-bill` route runs as a Vercel Function; the local `server.mjs` remains available for development.
+Import the GitHub repository in Vercel and keep the build command as `npm run build` with `dist` as the output directory (both are set in `vercel.json`). Add `GEMINI_API_KEY` to the project's Environment Variables before using bill-photo analysis. The `/api/analyze-bill` route runs as a Vercel Function; the local `server.mjs` serves the production build and API for development.
 
 ## Features
 
@@ -51,14 +51,15 @@ bijli-buddy/
 ├── api/
 │   └── analyze-bill.js
 ├── src/
+│   ├── App.jsx
 │   ├── bill-analysis.mjs
+│   ├── main.jsx
 │   └── tailwind.css
 ├── public/
-│   ├── app.js
-│   ├── index.html
 │   └── styles.css (generated)
 ├── test/
 │   └── bill-analysis.test.mjs
+├── index.html
 ├── .env.example
 ├── .gitignore
 ├── package.json

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { analyzeBillPayload, BillAnalysisError } from "./src/bill-analysis.mjs";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
-const PUBLIC_DIR = resolve(ROOT, "public");
+const PUBLIC_DIR = resolve(ROOT, "dist");
 
 async function loadEnvironmentFile() {
   try {
