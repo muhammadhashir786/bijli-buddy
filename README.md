@@ -22,7 +22,11 @@ The UI is styled through Tailwind CSS component utilities in `src/tailwind.css` 
 3. Add the key as `GEMINI_API_KEY=your_key`.
 4. Restart the server.
 
-The key is read only by the Node server and is not sent to the browser. The bill image is sent to the Gemini API for analysis. The app accepts JPG, PNG, or WebP images up to 8 MB. If no API key is configured, the bill reader returns a clear setup message.
+The key is read only by the Node server or serverless function and is not sent to the browser. The bill image is sent to the Gemini API for analysis. The app accepts JPG, PNG, or WebP images up to 3 MB to stay within serverless request limits. If no API key is configured, the bill reader returns a clear setup message.
+
+## Deploy to Vercel
+
+Import the GitHub repository in Vercel and keep the build command as `npm run build` with `public` as the output directory (both are set in `vercel.json`). Add `GEMINI_API_KEY` to the project's Environment Variables before using bill-photo analysis. The `/api/analyze-bill` route runs as a Vercel Function; the local `server.mjs` remains available for development.
 
 ## Features
 
@@ -44,17 +48,23 @@ The key is read only by the Node server and is not sent to the browser. The bill
 
 ```text
 bijli-buddy/
+├── api/
+│   └── analyze-bill.js
 ├── src/
+│   ├── bill-analysis.mjs
 │   └── tailwind.css
 ├── public/
 │   ├── app.js
 │   ├── index.html
 │   └── styles.css (generated)
+├── test/
+│   └── bill-analysis.test.mjs
 ├── .env.example
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
 ├── README.md
 ├── server.mjs
-└── tailwind.config.cjs
+├── tailwind.config.cjs
+└── vercel.json
 ```

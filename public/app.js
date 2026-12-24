@@ -440,8 +440,8 @@ function selectBillFile(file) {
     error.textContent = "Choose a JPG, PNG, or WebP image.";
     return;
   }
-  if (file.size > 8 * 1024 * 1024) {
-    error.textContent = "This image is over 8 MB. Choose a smaller file.";
+  if (file.size > 3 * 1024 * 1024) {
+    error.textContent = "This image is over 3 MB. Choose a smaller file.";
     return;
   }
   selectedFile = file;

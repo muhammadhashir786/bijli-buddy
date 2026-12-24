@@ -8,7 +8,8 @@
     "start": "npm run build && node server.mjs",
     "build": "tailwindcss -i ./src/tailwind.css -o ./public/styles.css --minify",
     "dev:css": "tailwindcss -i ./src/tailwind.css -o ./public/styles.css --watch",
-    "check": "node --check server.mjs && node --check public/app.js && npm run build"
+    "check": "node --check server.mjs && node --check public/app.js && node --check src/bill-analysis.mjs && node --check api/analyze-bill.js && npm test && npm run build",
+    "test": "node --test"
   },
   "devDependencies": {
     "tailwindcss": "3.4.17"
