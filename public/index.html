@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#102451" />
+    <meta
+      name="description"
+      content="Bijli Buddy helps you check sample power schedules, estimate your home electricity bill, find savings, and understand a bill photo."
+    />
+    <title>Bijli Buddy — Your home energy helper</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#home" aria-label="Bijli Buddy home">
+          <span class="brand-mark" aria-hidden="true">ϟ</span>
+          <span>bijli<span class="brand-light">buddy</span></span>
+        </a>
+        <p class="sidebar-caption">YOUR HOME ENERGY HELPER</p>
+        <nav class="side-nav" aria-label="Main navigation">
+          <button class="nav-link active" data-view="home" title="Overview" type="button"><span aria-hidden="true">⌂</span><span class="nav-label"><span class="nav-full">Overview</span><span class="nav-short">Home</span></span></button>
+          <button class="nav-link" data-view="schedule" title="Power schedule" type="button"><span aria-hidden="true">◷</span><span class="nav-label"><span class="nav-full">Power schedule</span><span class="nav-short">Schedule</span></span></button>
+          <button class="nav-link" data-view="calculator" title="Bill calculator" type="button"><span aria-hidden="true">▤</span><span class="nav-label"><span class="nav-full">Bill calculator</span><span class="nav-short">Bill</span></span></button>
+          <button class="nav-link" data-view="savings" title="Save money" type="button"><span aria-hidden="true">↗</span><span class="nav-label"><span class="nav-full">Save money</span><span class="nav-short">Savings</span></span></button>
+          <button class="nav-link" data-view="bill-reader" title="Read my bill" type="button"><span aria-hidden="true">▧</span><span class="nav-label"><span class="nav-full">Read my bill</span><span class="nav-short">Scan</span></span></button>
+        </nav>
+        <div class="sidebar-note">
+          <span class="note-icon">✦</span>
+          <strong>Small changes,</strong>
+          <strong>lighter bills.</strong>
+          <p>Understand your energy use and make a plan that works for your home.</p>
+          <button class="text-button" data-go="savings" type="button">Find ways to save <span>→</span></button>
+        </div>
+        <div class="sidebar-footer"><span class="status-dot"></span> Made for homes in Pakistan</div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">ϟ</span> bijli<span class="brand-light">buddy</span></div>
+          <div class="breadcrumb">YOUR HOME <span>/</span> <strong id="current-section">OVERVIEW</strong></div>
+          <div class="topbar-right">
+            <span class="today-label" id="today-label"></span>
+            <button class="avatar" aria-label="Your home profile" type="button">H</button>
+          </div>
+        </header>
+
+        <section class="view active" id="view-home" aria-labelledby="welcome-title">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow"><span class="eyebrow-icon">✦</span> YOUR ENERGY, MADE SIMPLE</p>
+              <h1 id="welcome-title">A brighter plan<br />for your <span>home.</span></h1>
+              <p class="welcome-copy">Know when the power might go, what your appliances cost, and where you can save.</p>
+              <button class="button button-primary" data-go="calculator" type="button">Estimate my bill <span>→</span></button>
+            </div>
+            <div class="hero-art" aria-label="Illustration of a home with a lightning bolt">
+              <div class="sun-halo"></div>
+              <div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✧</div>
+              <div class="hero-cloud"><span></span><span></span><span></span></div>
+              <div class="hero-bolt">ϟ</div>
+              <div class="hero-house">
+                <div class="house-roof"></div><div class="house-body"><div class="house-window"></div><div class="house-door"></div></div>
+              </div>
+              <div class="hero-ground"></div>
+              <div class="hero-art-label"><span class="status-dot"></span> YOUR HOME ENERGY, AT A GLANCE</div>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <div><p class="eyebrow">YOUR QUICK CHECK-IN</p><h2>Home at a glance</h2></div>
+            <button class="location-pill" data-go="schedule" type="button"><span>⌖</span> <span id="home-area-label">Karachi, Gulshan-e-Iqbal</span><span class="pill-arrow">↗</span></button>
+          </div>
+
+          <div class="overview-grid">
+            <article class="info-card schedule-card">
+              <div class="card-topline"><span class="card-icon yellow-icon">◷</span><span class="tag tag-demo">SAMPLE DATA</span></div>
+              <p class="card-kicker">NEXT SCHEDULED OUTAGE</p>
+              <h3 id="home-next-outage">Today, 2:00–4:00 PM</h3>
+              <p class="muted" id="home-outage-detail">Gulshan-e-Iqbal · Example schedule</p>
+              <button class="card-link" data-go="schedule" type="button">See power schedule <span>→</span></button>
+            </article>
+            <article class="info-card bill-card">
+              <div class="card-topline"><span class="card-icon blue-icon">₨</span><span class="tag tag-estimate">ESTIMATE</span></div>
+              <p class="card-kicker">YOUR ESTIMATED MONTHLY BILL</p>
+              <h3 id="home-bill-total">₨ 0 <small>/ month</small></h3>
+              <p class="muted" id="home-usage-summary">Add appliances to get your estimate.</p>
+              <button class="card-link" data-go="calculator" type="button">Calculate your bill <span>→</span></button>
+            </article>
+          </div>
+
+          <div class="section-heading lower-heading">
+            <div><p class="eyebrow">YOUR NEXT STEP</p><h2>Make your energy count</h2></div>
+          </div>
+          <div class="action-grid">
+            <button class="action-card" data-go="calculator" type="button">
+              <span class="action-illustration action-calc">▤</span><span class="action-copy"><strong>Build your bill estimate</strong><small>Add appliances and see what they use.</small></span><span class="action-arrow">↗</span>
+            </button>
+            <button class="action-card" data-go="savings" type="button">
+              <span class="action-illustration action-save">↗</span><span class="action-copy"><strong>Find your biggest savings</strong><small>Get practical ideas based on your home.</small></span><span class="action-arrow">↗</span>
+            </button>
+            <button class="action-card" data-go="bill-reader" type="button">
+              <span class="action-illustration action-scan">▧</span><span class="action-copy"><strong>Make sense of your bill</strong><small>Upload a photo for a plain-language guide.</small></span><span class="action-arrow">↗</span>
+            </button>
+          </div>
+          <p class="disclaimer">Schedules shown are illustrative demo data. Always confirm outage timings with your electricity provider.</p>
+        </section>
+
+        <section class="view" id="view-schedule" aria-labelledby="schedule-title">
+          <div class="page-heading">
+            <p class="eyebrow">PLAN AROUND THE POWER</p>
+            <h1 id="schedule-title">Power <span>schedule</span></h1>
+            <p class="page-intro">Choose your area to see a sample weekly schedule. Set a reminder so you can prepare ahead.</p>
+          </div>
+          <div class="notice notice-amber"><span>ⓘ</span><p><strong>Demo schedule:</strong> These example times are not live utility data. Confirm your area's schedule with your provider.</p></div>
+          <div class="panel schedule-panel">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR LOCATION</p><h2>Where's home?</h2></div><span class="panel-icon">⌖</span></div>
+            <div class="field-row">
+              <label class="field"><span>City</span><select id="city-select"><option value="Karachi">Karachi</option><option value="Lahore">Lahore</option><option value="Islamabad">Islamabad</option></select></label>
+              <label class="field"><span>Area</span><select id="area-select"></select></label>
+            </div>
+            <div class="schedule-subhead"><div><h3>This week's sample timings</h3><span id="schedule-week-label"></span></div><button class="button button-outline" id="reminder-button" type="button"><span>♧</span> Remind me</button></div>
+            <div id="reminder-status" class="inline-status" role="status"></div>
+            <div class="table-wrap">
+              <table class="schedule-table">
+                <thead><tr><th>DAY</th><th>DATE</th><th>POWER OFF</th><th>POWER BACK</th><th>STATUS</th></tr></thead>
+                <tbody id="schedule-rows"></tbody>
+              </table>
+            </div>
+            <p class="table-footnote">All times are local to Pakistan Standard Time (PKT). Sample data for demonstration only.</p>
+          </div>
+        </section>
+
+        <section class="view" id="view-calculator" aria-labelledby="calculator-title">
+          <div class="page-heading">
+            <p class="eyebrow">GET TO KNOW YOUR USAGE</p>
+            <h1 id="calculator-title">Bill <span>calculator</span></h1>
+            <p class="page-intro">Add the appliances you use at home. We'll estimate their monthly energy use and cost.</p>
+          </div>
+          <div class="notice notice-blue"><span>✦</span><p>Your estimate uses a configurable per-unit rate and your daily usage. Actual bills include provider tariffs, taxes, and fees that may differ.</p></div>
+          <div class="calculator-layout">
+            <div class="panel appliance-panel">
+              <div class="panel-heading"><div><p class="eyebrow">YOUR APPLIANCES</p><h2>What's at home?</h2></div><span class="panel-icon">ϟ</span></div>
+              <div class="field-row">
+                <label class="field"><span>Choose an appliance</span><select id="preset-select"></select></label>
+                <button class="button button-outline add-button" id="add-appliance" type="button">＋ Add appliance</button>
+              </div>
+              <div class="appliance-list" id="appliance-list"></div>
+              <button class="add-another" id="add-another" type="button">＋ Add another appliance</button>
+              <div class="tariff-row">
+                <label class="field tariff-field"><span>Estimated rate per unit (PKR / kWh)</span><div class="input-with-prefix"><span>₨</span><input id="unit-rate" type="number" min="1" max="1000" step="1" value="45" /></div></label>
+                <p>Adjust this to match your latest bill. <button class="inline-link" data-go="bill-reader" type="button">Need help finding it?</button></p>
+              </div>
+            </div>
+            <aside class="estimate-panel">
+              <div class="estimate-spark">✦</div>
+              <p class="eyebrow">YOUR MONTHLY ESTIMATE</p>
+              <h2 id="estimated-total">₨ 0</h2>
+              <p class="estimate-caption">estimated energy cost / month</p>
+              <div class="estimate-divider"></div>
+              <div class="metric-row"><span>Monthly energy use</span><strong id="estimated-units">0 kWh</strong></div>
+              <div class="metric-row"><span>Daily energy use</span><strong id="estimated-daily">0 kWh</strong></div>
+              <div class="metric-row"><span>Appliances added</span><strong id="estimated-count">0</strong></div>
+              <p class="estimate-disclaimer">Illustrative estimate only. Taxes, fixed charges and official tariff slabs are not included.</p>
+              <button class="button button-yellow" data-go="savings" type="button">See how to save <span>→</span></button>
+            </aside>
+          </div>
+          <div class="formula-note"><span>HOW WE ESTIMATE</span> Watts × hours per day × days ÷ 1,000 = monthly kWh. We multiply kWh by the rate you set.</div>
+        </section>
+
+        <section class="view" id="view-savings" aria-labelledby="savings-title">
+          <div class="page-heading">
+            <p class="eyebrow">A FEW SMARTER HABITS GO A LONG WAY</p>
+            <h1 id="savings-title">Save more, <span>stress less.</span></h1>
+            <p class="page-intro">Your energy use points to the changes that could make the biggest difference.</p>
+          </div>
+          <div class="savings-summary">
+            <div class="summary-icon">↗</div><div><p class="eyebrow">BASED ON YOUR CALCULATOR</p><h2 id="savings-summary-text">Add appliances to get personal tips.</h2><p id="savings-summary-detail">Your estimate will help us prioritize where to start.</p></div>
+            <button class="button button-primary" data-go="calculator" type="button">Update appliances <span>→</span></button>
+          </div>
+          <div class="section-heading savings-list-heading"><div><p class="eyebrow">GOOD PLACES TO START</p><h2>Ideas for your home</h2></div><span class="tag tag-estimate">PRACTICAL TIPS</span></div>
+          <div class="recommendations" id="recommendations-list"></div>
+          <p class="disclaimer">Potential savings vary by household, appliance efficiency, usage, and electricity tariff. Savings shown are illustrative.</p>
+        </section>
+
+        <section class="view" id="view-bill-reader" aria-labelledby="reader-title">
+          <div class="page-heading">
+            <p class="eyebrow">THE SMALL PRINT, MADE SIMPLE</p>
+            <h1 id="reader-title">Let's read your <span>bill.</span></h1>
+            <p class="page-intro">Upload a clear photo of your electricity bill and AI will explain the key details in plain language.</p>
+          </div>
+          <div class="notice notice-amber"><span>✦</span><p>Your bill image is sent to Google's Gemini API for analysis. Avoid uploading bills you don't want processed by the configured AI provider. Remove personal details if preferred.</p></div>
+          <div class="reader-layout">
+            <div class="panel upload-panel">
+              <div class="panel-heading"><div><p class="eyebrow">BILL PHOTO</p><h2>Upload an image</h2></div><span class="panel-icon">▧</span></div>
+              <label class="upload-zone" id="upload-zone" for="bill-file">
+                <input id="bill-file" type="file" accept="image/jpeg,image/png,image/webp" />
+                <span class="upload-icon">↑</span><strong>Drop your bill photo here</strong><span>or <span class="upload-browse">browse files</span></span><small>JPG, PNG or WebP · up to 8 MB</small>
+              </label>
+              <div class="file-preview" id="file-preview" hidden><span class="file-icon">▧</span><span id="file-name"></span><button id="remove-file" type="button" aria-label="Remove uploaded image">×</button></div>
+              <label class="field language-field"><span>Explain it in</span><select id="explanation-language"><option value="simple English">Simple English</option><option value="Roman Urdu">Roman Urdu</option><option value="Urdu">Urdu</option></select></label>
+              <button class="button button-primary analyze-button" id="analyze-bill" type="button" disabled>Explain my bill <span>→</span></button>
+              <p class="form-error" id="bill-error" role="alert"></p>
+            </div>
+            <div class="panel result-panel" id="bill-result-panel">
+              <div class="panel-heading"><div><p class="eyebrow">YOUR BILL, DECODED</p><h2>What it says</h2></div><span class="panel-icon">✦</span></div>
+              <div class="empty-result" id="empty-result"><span>✧</span><p>Your explanation will appear here.</p><small>Upload a bill photo to get started.</small></div>
+              <div id="bill-result" hidden></div>
+            </div>
+          </div>
+          <p class="disclaimer">AI can make mistakes. Check amounts, dates, and account details against your original bill. Your API key stays on the server.</p>
+        </section>
+
+        <footer class="main-footer"><span>ϟ &nbsp; Bijli Buddy</span><span>MADE FOR YOUR HOME · ESTIMATES ARE FOR GUIDANCE</span></footer>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

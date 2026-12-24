@@ -1,0 +1,19 @@
+{
+  "name": "bijli-buddy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A home energy helper for load-shedding planning, bill estimates, savings, and AI bill explanations.",
+  "type": "module",
+  "scripts": {
+    "start": "npm run build && node server.mjs",
+    "build": "tailwindcss -i ./src/tailwind.css -o ./public/styles.css --minify",
+    "dev:css": "tailwindcss -i ./src/tailwind.css -o ./public/styles.css --watch",
+    "check": "node --check server.mjs && node --check public/app.js && npm run build"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  },
+  "engines": {
+    "node": ">=20.6"
+  }
+}
