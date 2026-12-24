@@ -24,6 +24,7 @@ const APPLIANCES = [
 
 const STORAGE_KEY = "bijli-buddy-home-v1";
 const HABITS_KEY = "bijli-buddy-habits-v1";
+const THEME_KEY = "bijli-buddy-theme";
 const PAKISTAN_TIME_ZONE = "Asia/Karachi";
 const SCHEDULE_TIMES = [
   { dayOffset: 0, start: "2:00 PM", end: "4:00 PM" },
@@ -119,6 +120,19 @@ function loadDoneHabits() {
   } catch {
     return [];
   }
+}
+
+function loadTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage errors and fall back to system preference.
+  }
+  if (typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches) {
+    return "dark";
+  }
+  return "light";
 }
 
 function money(amount) {
@@ -264,6 +278,7 @@ function fileToBase64(file) {
 function App() {
   const [home, setHome] = useState(loadState);
   const [doneHabits, setDoneHabits] = useState(loadDoneHabits);
+  const [theme, setTheme] = useState(loadTheme);
   const [selectedAppliance, setSelectedAppliance] = useState("0");
   const [language, setLanguage] = useState("simple English");
   const [activeView, setActiveView] = useState(() => {
@@ -353,6 +368,41 @@ function App() {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
   }
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Ignore storage errors for optional theme preference.
+    }
+  }
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", theme === "dark" ? "#091715" : "#0e3b36");
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (!window.matchMedia) return undefined;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (event) => {
+      try {
+        const saved = localStorage.getItem(THEME_KEY);
+        if (saved === "dark" || saved === "light") return;
+      } catch {
+        // Ignore storage errors.
+      }
+      setTheme(event.matches ? "dark" : "light");
+    };
+    media.addEventListener("change", handleChange);
+    return () => media.removeEventListener("change", handleChange);
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -669,6 +719,17 @@ function App() {
 
           <div className="topbar-right">
             <span className="today-label">{todayLabel}</span>
+            <button
+              className="theme-toggle"
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
+              <span className="theme-toggle-label">{theme === "dark" ? "Light" : "Dark"}</span>
+            </button>
             <button
               className="avatar"
               aria-label="Go to power schedule location"
