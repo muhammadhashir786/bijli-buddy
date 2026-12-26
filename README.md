@@ -4,6 +4,8 @@
 
 Bijli Buddy helps households plan around sample load-shedding timings, estimate electricity use and cost, find practical ways to save energy, and understand an electricity bill photo.
 
+**Live demo:** [Open Bijli Buddy](https://bijli-buddy-muhammadhashir786.vercel.app)
+
 > **Project status:** Hackathon prototype. Power schedules are illustrative rather than live utility data, and bill calculations are estimates rather than official bills.
 
 ## Features
