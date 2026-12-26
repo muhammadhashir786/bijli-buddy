@@ -37,6 +37,18 @@ test("rejects unsupported image types before contacting Gemini", async () => {
   );
 });
 
+test("rejects malformed and empty image data", async () => {
+  await assert.rejects(
+    analyzeBillPayload({ mimeType: "image/png", imageBase64: "not-base64!" }, "test-key"),
+    (error) => error instanceof BillAnalysisError && error.status === 400
+  );
+
+  await assert.rejects(
+    analyzeBillPayload({ mimeType: "image/png", imageBase64: "" }, "test-key"),
+    (error) => error instanceof BillAnalysisError && error.status === 400
+  );
+});
+
 test("rejects bill images larger than the serverless request limit", async () => {
   const imageBase64 = Buffer.alloc(3 * 1024 * 1024 + 1).toString("base64");
   await assert.rejects(
