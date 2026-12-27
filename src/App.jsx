@@ -2,7 +2,23 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { HeroIllustration, Icon } from "./Icons.jsx";
 
 const AREA_DATA = {
-  Karachi: ["Gulshan-e-Iqbal", "North Nazimabad", "Clifton", "Gulistan-e-Johar"],
+  Karachi: [
+    "Gulshan-e-Iqbal",
+    "North Nazimabad",
+    "Clifton",
+    "Gulistan-e-Johar",
+    "DHA",
+    "Saddar",
+    "PECHS",
+    "Federal B Area",
+    "Nazimabad",
+    "Liaquatabad",
+    "Korangi",
+    "Malir",
+    "Landhi",
+    "Orangi Town",
+    "Lyari"
+  ],
   Lahore: ["Model Town", "Johar Town", "Gulberg", "DHA Lahore"],
   Islamabad: ["F-6", "G-10", "I-8", "Bahria Town"]
 };
@@ -25,6 +41,8 @@ const APPLIANCES = [
 const STORAGE_KEY = "bijli-buddy-home-v1";
 const HABITS_KEY = "bijli-buddy-habits-v1";
 const THEME_KEY = "bijli-buddy-theme";
+const DEMO_ACCOUNTS_KEY = "bijli-buddy-demo-accounts-v1";
+const DEMO_SESSION_KEY = "bijli-buddy-demo-session-v1";
 const PAKISTAN_TIME_ZONE = "Asia/Karachi";
 const SCHEDULE_TIMES = [
   { dayOffset: 0, start: "2:00 PM", end: "4:00 PM" },
@@ -64,6 +82,45 @@ function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
+function userStorageKey(key, email) {
+  return email ? `${key}:${email.toLowerCase()}` : key;
+}
+
+function readDemoAccounts() {
+  const saved = JSON.parse(localStorage.getItem(DEMO_ACCOUNTS_KEY) || "[]");
+  if (!Array.isArray(saved)) throw new Error("Saved demo accounts could not be read.");
+  return saved;
+}
+
+function loadDemoSession() {
+  try {
+    const email = localStorage.getItem(DEMO_SESSION_KEY);
+    if (!email) return null;
+    return readDemoAccounts().find((account) => account.email === email) || null;
+  } catch (error) {
+    console.warn("Bijli Buddy demo session could not be loaded.", error);
+    return null;
+  }
+}
+
+async function hashDemoPassword(password, salt) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const saltBytes = Uint8Array.from(salt.match(/.{2}/g), (byte) => parseInt(byte, 16));
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    salt: saltBytes,
+    iterations: 120000,
+    hash: "SHA-256"
+  }, key, 256);
+  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
@@ -86,9 +143,9 @@ function applianceIconName(name) {
   return "bolt";
 }
 
-function loadState() {
+function loadState(key = STORAGE_KEY) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    const saved = JSON.parse(localStorage.getItem(key) || "{}");
     const appliances = Array.isArray(saved.appliances) ? saved.appliances : [];
     const city = AREA_DATA[saved.city] ? saved.city : "Karachi";
     const parsedRate = Number(saved.rate);
@@ -113,9 +170,9 @@ function loadState() {
   }
 }
 
-function loadDoneHabits() {
+function loadDoneHabits(key = HABITS_KEY) {
   try {
-    const saved = JSON.parse(localStorage.getItem(HABITS_KEY) || "[]");
+    const saved = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(saved) ? saved.filter((item) => typeof item === "string") : [];
   } catch {
     return [];
@@ -276,8 +333,11 @@ function fileToBase64(file) {
 }
 
 function App() {
-  const [home, setHome] = useState(loadState);
-  const [doneHabits, setDoneHabits] = useState(loadDoneHabits);
+  const [user, setUser] = useState(loadDemoSession);
+  const [home, setHome] = useState(() => loadState(user ? userStorageKey(STORAGE_KEY, user.email) : STORAGE_KEY));
+  const [doneHabits, setDoneHabits] = useState(() =>
+    loadDoneHabits(user ? userStorageKey(HABITS_KEY, user.email) : HABITS_KEY)
+  );
   const [theme, setTheme] = useState(loadTheme);
   const [selectedAppliance, setSelectedAppliance] = useState("0");
   const [language, setLanguage] = useState("simple English");
@@ -296,6 +356,13 @@ function App() {
   const [analysisStatus, setAnalysisStatus] = useState("idle");
   const [isAnalyzingBill, setIsAnalyzingBill] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
   const fileInputRef = useRef(null);
   const selectedFileRef = useRef(null);
   const analysisVersionRef = useRef(0);
@@ -341,7 +408,7 @@ function App() {
   function commitHome(nextHome) {
     setHome(nextHome);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextHome));
+      localStorage.setItem(userStorageKey(STORAGE_KEY, user?.email), JSON.stringify(nextHome));
     } catch (error) {
       console.error("Bijli Buddy settings could not be saved.", error);
       showToast("Your browser couldn't save these changes. Check storage permissions.");
@@ -353,7 +420,7 @@ function App() {
     const next = exists ? doneHabits.filter((item) => item !== title) : [...doneHabits, title];
     setDoneHabits(next);
     try {
-      localStorage.setItem(HABITS_KEY, JSON.stringify(next));
+      localStorage.setItem(userStorageKey(HABITS_KEY, user?.email), JSON.stringify(next));
     } catch {
       // Ignore storage errors for optional habit state.
     }
@@ -378,6 +445,88 @@ function App() {
       // Ignore storage errors for optional theme preference.
     }
   }
+
+  function closeAccountDialog() {
+    setAccountOpen(false);
+    setAuthError("");
+    setAuthPassword("");
+  }
+
+  async function submitAccountForm(event) {
+    event.preventDefault();
+    if (authBusy) return;
+    setAuthBusy(true);
+    setAuthError("");
+    const email = authEmail.trim().toLowerCase();
+    try {
+      const accounts = readDemoAccounts();
+      if (authMode === "signup") {
+        const name = authName.trim();
+        if (name.length < 2) throw new Error("Please enter a name with at least 2 characters.");
+        if (authPassword.length < 8) throw new Error("Use a password with at least 8 characters.");
+        if (accounts.some((account) => account.email === email)) {
+          throw new Error("An account with this email already exists in this browser.");
+        }
+        const salt = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const account = { name, email, salt, passwordHash: await hashDemoPassword(authPassword, salt) };
+        localStorage.setItem(DEMO_ACCOUNTS_KEY, JSON.stringify([...accounts, account]));
+        localStorage.setItem(userStorageKey(STORAGE_KEY, email), JSON.stringify(home));
+        localStorage.setItem(userStorageKey(HABITS_KEY, email), JSON.stringify(doneHabits));
+        localStorage.setItem(DEMO_SESSION_KEY, email);
+        setUser(account);
+      } else {
+        const account = accounts.find((item) => item.email === email);
+        if (!account || await hashDemoPassword(authPassword, account.salt) !== account.passwordHash) {
+          throw new Error("Email or password is incorrect.");
+        }
+        const nextHome = loadState(userStorageKey(STORAGE_KEY, email));
+        const nextHabits = loadDoneHabits(userStorageKey(HABITS_KEY, email));
+        localStorage.setItem(DEMO_SESSION_KEY, email);
+        setUser(account);
+        setHome(nextHome);
+        setDoneHabits(nextHabits);
+        setRateInput(String(nextHome.rate));
+        setFieldDrafts({});
+        setReminderStatus("");
+      }
+      closeAccountDialog();
+      showToast(authMode === "signup" ? "Demo account created in this browser." : "Signed in to your demo account.");
+    } catch (error) {
+      console.error("Bijli Buddy demo account action failed.", error);
+      setAuthError(error instanceof Error ? error.message : "The demo account action could not be completed.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function signOutDemoAccount() {
+    try {
+      localStorage.removeItem(DEMO_SESSION_KEY);
+    } catch (error) {
+      console.error("Bijli Buddy demo session could not be cleared.", error);
+      setAuthError("Could not sign out. Check this browser's storage permissions.");
+      return;
+    }
+    setUser(null);
+    const guestHome = loadState(STORAGE_KEY);
+    setHome(guestHome);
+    setDoneHabits(loadDoneHabits(HABITS_KEY));
+    setRateInput(String(guestHome.rate));
+    setFieldDrafts({});
+    setReminderStatus("");
+    closeAccountDialog();
+    showToast("Signed out. Guest data remains in this browser.");
+  }
+
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") closeAccountDialog();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [accountOpen]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -731,13 +880,17 @@ function App() {
               <span className="theme-toggle-label">{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
             <button
-              className="avatar"
-              aria-label="Go to power schedule location"
-              title={`${home.city}, ${home.area}`}
+              className={`avatar account-trigger${user ? " signed-in" : ""}`}
+              aria-label={user ? `Account: ${user.name}` : "Sign in or create a demo account"}
+              title={user ? `${user.name} · Demo account` : "Sign in or create a demo account"}
               type="button"
-              onClick={() => showView("schedule")}
+              onClick={() => {
+                setAuthMode("login");
+                setAuthError("");
+                setAccountOpen(true);
+              }}
             >
-              H
+              {user ? user.name.slice(0, 1).toUpperCase() : <span>Sign in</span>}
             </button>
           </div>
         </header>
@@ -1385,6 +1538,67 @@ function App() {
         <div className="toast show" role="status" aria-live="polite">
           <Icon name="check" size={15} />
           <span>{toast}</span>
+        </div>
+      )}
+
+      {accountOpen && (
+        <div className="account-overlay" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) closeAccountDialog();
+        }}>
+          <section className="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-title">
+            <button className="account-close" type="button" onClick={closeAccountDialog} aria-label="Close account dialog">×</button>
+            {user ? (
+              <>
+                <p className="eyebrow">Browser-only demo account</p>
+                <h2 id="account-title">Your account</h2>
+                <p className="account-user-name">{user.name}</p>
+                <p className="account-user-email">{user.email}</p>
+                <div className="notice notice-amber account-warning">
+                  This demo account and its data are stored only in this browser. It is not secure authentication and will not sync to other devices.
+                </div>
+                <button className="button button-primary account-submit" type="button" onClick={signOutDemoAccount}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow">Personalize this browser</p>
+                <h2 id="account-title">{authMode === "signup" ? "Create a demo account" : "Welcome back"}</h2>
+                <p className="account-intro">Demo only: account details and app data stay in this browser and are not synced.</p>
+                <form className="account-form" onSubmit={submitAccountForm}>
+                  {authMode === "signup" && (
+                    <label className="field">
+                      <span>Name</span>
+                      <input autoComplete="name" value={authName} onChange={(event) => setAuthName(event.target.value)} required minLength="2" maxLength="60" />
+                    </label>
+                  )}
+                  <label className="field">
+                    <span>Email</span>
+                    <input type="email" autoComplete="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} required maxLength="254" />
+                  </label>
+                  <label className="field">
+                    <span>Password</span>
+                    <input
+                      type="password"
+                      autoComplete={authMode === "signup" ? "new-password" : "current-password"}
+                      value={authPassword}
+                      onChange={(event) => setAuthPassword(event.target.value)}
+                      required
+                      minLength={authMode === "signup" ? "8" : undefined}
+                    />
+                  </label>
+                  {authError && <p className="form-error" role="alert">{authError}</p>}
+                  <button className="button button-primary account-submit" type="submit" disabled={authBusy}>
+                    {authBusy ? "Please wait…" : authMode === "signup" ? "Create demo account" : "Sign in"}
+                  </button>
+                </form>
+                <button className="account-mode-toggle" type="button" onClick={() => {
+                  setAuthMode(authMode === "signup" ? "login" : "signup");
+                  setAuthError("");
+                }}>
+                  {authMode === "signup" ? "Already have a demo account? Sign in" : "New here? Create a demo account"}
+                </button>
+              </>
+            )}
+          </section>
         </div>
       )}
     </div>

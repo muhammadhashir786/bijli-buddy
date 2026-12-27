@@ -10,12 +10,13 @@ Bijli Buddy helps households plan around sample load-shedding timings, estimate 
 
 ## Features
 
-- **Area-based power schedule:** Choose a supported city and area to view a weekly sample schedule. Browser reminders can be set for an upcoming sample outage.
+- **Area-based power schedule:** Choose Karachi, Lahore, or Islamabad and an area to view a weekly sample schedule. Karachi includes Gulshan-e-Iqbal, North Nazimabad, Clifton, Gulistan-e-Johar, DHA, Saddar, PECHS, Federal B Area, Nazimabad, Liaquatabad, Korangi, Malir, Landhi, Orangi Town, and Lyari. Browser reminders can be set for an upcoming sample outage.
 - **Appliance bill calculator:** Add appliances and adjust their wattage, quantity, daily usage, and per-unit rate to estimate monthly kWh and energy cost.
 - **Savings recommendations:** View practical energy-saving tips informed by appliances in the calculator. Potential savings are illustrative.
 - **Bill photo explanations:** Send a JPG, PNG, or WebP bill image (up to 3 MB) to Gemini for a plain-language explanation in Simple English, Roman Urdu, or Urdu. A Gemini API key is required.
 - **Responsive interface:** Sidebar navigation on desktop, compact navigation on smaller screens, and light/dark themes.
-- **Browser storage:** Calculator settings, selected location, theme, and tracked habits are saved locally in the browser. There is no account or cloud sync.
+- **Optional demo accounts:** Create a browser-only demo account or continue as a guest. Calculator settings and tracked habits are kept separately for each demo account in that browser.
+- **Browser storage:** Theme, selected location, calculator settings, tracked habits, and demo account records are stored in the browser's Local Storage. There is no server-side account system or cloud sync.
 
 ## Tech stack
 
@@ -35,6 +36,8 @@ npm start
 ```
 
 Open [http://localhost:3000](http://localhost:3000). The app's schedule, calculator, and savings sections work without a Gemini key.
+
+The optional sign-in/sign-up flow is for demonstration only. It does not provide secure authentication or cross-device access; browser data can be removed by clearing site storage. Do not use a real or reused password with the demo account.
 
 ## Configure Gemini bill explanations
 
